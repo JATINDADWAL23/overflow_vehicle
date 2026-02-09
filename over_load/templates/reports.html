@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - Vehicle Overload Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh;">
+
+<div class="container-fluid p-4">
+    <!-- Header -->
+    <div class="card shadow-lg mb-4" style="background: rgba(255,255,255,0.95); border: none; border-radius: 20px;">
+        <div class="card-body text-center py-4">
+            <h1 class="display-5 fw-bold text-dark mb-2">
+                <i class="fas fa-chart-bar me-3"></i>Reports & Analytics
+            </h1>
+            <p class="lead text-muted">Fleet Performance & Business Intelligence</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <a href="/" class="btn btn-primary btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-home me-2"></i>Dashboard
+            </a>
+            <a href="/drivers" class="btn btn-info btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-list-alt me-2"></i>Fleet Management
+            </a>
+            <a href="/penalties" class="btn btn-warning btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-money-bill-wave me-2"></i>Penalties
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-truck mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">{{ vehicles|length if vehicles else 0 }}</h4>
+                    <p class="mb-0">Total Vehicles</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-exclamation-triangle mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">{{ penalties|length if penalties else 0 }}</h4>
+                    <p class="mb-0">Total Violations</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-rupee-sign mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">₹{{ "%.0f"|format(overall_total[1] if overall_total and overall_total[1] else 0) }}</h4>
+                    <p class="mb-0">Total Penalties</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-percentage mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">{{ "%.1f"|format((penalties|length / vehicles|length * 100) if vehicles and vehicles|length > 0 else 0) }}%</h4>
+                    <p class="mb-0">Violation Rate</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="card shadow-lg mb-4" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+        <div class="card-body p-4">
+            <h3 class="text-center mb-4 fw-bold text-dark">
+                <i class="fas fa-download me-2 text-primary"></i>Export Data & Reports
+            </h3>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <button class="btn btn-outline-primary btn-lg w-100" style="border-radius: 15px;" onclick="exportData('vehicles')">
+                        <i class="fas fa-truck me-2"></i>Vehicle List
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-danger btn-lg w-100" style="border-radius: 15px;" onclick="exportData('penalties')">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Penalty Report
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-success btn-lg w-100" style="border-radius: 15px;" onclick="exportData('summary')">
+                        <i class="fas fa-chart-pie me-2"></i>Summary Report
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-info btn-lg w-100" style="border-radius: 15px;" onclick="exportData('all')">
+                        <i class="fas fa-file-export me-2"></i>Complete Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="card shadow-lg" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+        <div class="card-body p-4">
+            <h3 class="text-center mb-4 fw-bold text-dark">
+                <i class="fas fa-chart-line me-2 text-success"></i>Fleet Performance Metrics
+            </h3>
+            
+            {% if vehicle_summary %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th><i class="fas fa-truck me-2"></i>Vehicle</th>
+                            <th><i class="fas fa-user me-2"></i>Driver</th>
+                            <th><i class="fas fa-list-ol me-2"></i>Violations</th>
+                            <th><i class="fas fa-rupee-sign me-2"></i>Total Penalty</th>
+                            <th><i class="fas fa-star me-2"></i>Performance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for summary in vehicle_summary %}
+                        <tr>
+                            <td><strong class="text-primary">{{ summary[0] }}</strong></td>
+                            <td>{{ summary[1] }}</td>
+                            <td><span class="badge bg-warning">{{ summary[2] }}</span></td>
+                            <td><strong class="text-success">₹{{ "%.2f"|format(summary[3]) }}</strong></td>
+                            <td>
+                                {% if summary[2] == 0 %}
+                                    <span class="badge bg-success">Excellent</span>
+                                {% elif summary[2] <= 2 %}
+                                    <span class="badge bg-warning">Good</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Needs Attention</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-chart-bar text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">No performance data available</h4>
+                <p class="text-muted">Start monitoring vehicles to generate performance reports</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function exportData(type) {
+    // You can implement actual export functionality here
+    const messages = {
+        'vehicles': 'Vehicle list exported successfully!',
+        'penalties': 'Penalty report exported successfully!',
+        'summary': 'Summary report exported successfully!',
+        'all': 'Complete data exported successfully!'
+    };
+    
+    alert(messages[type] || 'Data exported successfully!');
+    
+    // For now, just simulate export
+    console.log('Exporting:', type);
+}
+</script>
+</body>
+</html>

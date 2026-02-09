@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penalty Management - Vehicle Overload Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh; font-family: 'Segoe UI', Arial, sans-serif;">
+
+<div class="container-fluid p-4">
+    <!-- Header -->
+    <div class="card shadow-lg mb-4" style="background: rgba(255,255,255,0.95); border: none; border-radius: 20px;">
+        <div class="card-body text-center py-4">
+            <h1 class="display-5 fw-bold text-warning mb-2">
+                <i class="fas fa-money-bill-wave me-3"></i>Penalty Management System
+            </h1>
+            <p class="lead text-muted">Professional Transportation Management System</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <a href="/" class="btn btn-primary btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-home me-2"></i>Dashboard
+            </a>
+            <a href="/add_vehicle" class="btn btn-success btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-plus-circle me-2"></i>Add Vehicle
+            </a>
+            <a href="/drivers" class="btn btn-info btn-lg mx-2 mb-2 shadow" style="border-radius: 25px; padding: 12px 25px;">
+                <i class="fas fa-list-alt me-2"></i>Manage Fleet
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show shadow mb-4" role="alert">
+                <i class="fas fa-info-circle me-2"></i>{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!-- Overall Statistics with Mark All Paid Button -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-exclamation-triangle mb-3" style="font-size: 3rem;"></i>
+                    <h3 class="fw-bold">{{ overall_total[0] if overall_total else 0 }}</h3>
+                    <p class="mb-0 fw-bold">Total Penalties Issued</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-rupee-sign mb-3" style="font-size: 3rem;"></i>
+                    <h3 class="fw-bold">₹{{ "%.2f"|format(overall_total[1] if overall_total and overall_total[1] else 0) }}</h3>
+                    <p class="mb-0 fw-bold">Total Penalty Amount</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-check-circle mb-3" style="font-size: 3rem;"></i>
+                    <h3 class="fw-bold">Mark All Paid</h3>
+                    <a href="/penalty/mark_all_paid" class="btn btn-light btn-lg fw-bold" 
+                       onclick="return confirm('Are you sure you want to mark ALL penalties as PAID?')"
+                       style="border-radius: 25px;">
+                        <i class="fas fa-check-double me-2"></i>Mark All Paid
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle-wise Penalty Summary -->
+    <div class="card shadow-lg mb-4" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+        <div class="card-body">
+            <h3 class="text-center mb-4 fw-bold text-dark">
+                <i class="fas fa-chart-bar me-2 text-info"></i>Vehicle-wise Penalty Summary
+            </h3>
+            
+            {% if vehicle_summary %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th><i class="fas fa-truck me-2"></i>Vehicle Number</th>
+                            <th><i class="fas fa-user me-2"></i>Driver Name</th>
+                            <th><i class="fas fa-list-ol me-2"></i>Total Penalties</th>
+                            <th><i class="fas fa-rupee-sign me-2"></i>Total Amount</th>
+                            <th><i class="fas fa-eye me-2"></i>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for summary in vehicle_summary %}
+                        <tr>
+                            <td><strong class="text-primary">{{ summary[0] }}</strong></td>
+                            <td>{{ summary[1] }}</td>
+                            <td><span class="badge bg-warning text-dark">{{ summary[2] }}</span></td>
+                            <td><strong class="text-success">₹{{ "%.2f"|format(summary[3]) }}</strong></td>
+                            <td>
+                                <a href="/penalties/vehicle/{{ summary[0] }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye me-1"></i>View Details
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                <h4 class="text-success mt-3">No penalties recorded yet</h4>
+                <p class="text-muted">All vehicles are operating within weight limits. Great job!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- All Penalties List -->
+    <div class="card shadow-lg" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+        <div class="card-body">
+            <h3 class="text-center mb-4 fw-bold text-dark">
+                <i class="fas fa-list me-2 text-danger"></i>Complete Penalty Records
+            </h3>
+            
+            {% if penalties %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-danger">
+                        <tr>
+                            <th><i class="fas fa-calendar me-2"></i>Date & Time</th>
+                            <th><i class="fas fa-truck me-2"></i>Vehicle</th>
+                            <th><i class="fas fa-user me-2"></i>Driver</th>
+                            <th><i class="fas fa-weight me-2"></i>Weight (kg)</th>
+                            <th><i class="fas fa-plus me-2"></i>Excess (kg)</th>
+                            <th><i class="fas fa-rupee-sign me-2"></i>Penalty</th>
+                            <th><i class="fas fa-flag me-2"></i>Status</th>
+                            <th><i class="fas fa-cogs me-2"></i>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for penalty in penalties %}
+                        <tr>
+                            <td><small class="text-muted">{{ penalty[8][:19] if penalty[8] else 'N/A' }}</small></td>
+                            <td><strong class="text-primary">{{ penalty[1] }}</strong></td>
+                            <td>{{ penalty[2] }}</td>
+                            <td>
+                                <span class="badge bg-danger">{{ penalty[3] }}</span>
+                                <br><small class="text-muted">Max: {{ penalty[4] }}</small>
+                            </td>
+                            <td><span class="badge bg-warning text-dark">{{ penalty[5] }}</span></td>
+                            <td><strong class="text-success">₹{{ "%.2f"|format(penalty[6]) }}</strong></td>
+                            <td>
+                                {% if penalty[9] == 'PENDING' %}
+                                    <span class="badge bg-warning text-dark">{{ penalty[9] }}</span>
+                                {% elif penalty[9] == 'PAID' %}
+                                    <span class="badge bg-success">{{ penalty[9] }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ penalty[9] }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if penalty[9] == 'PENDING' %}
+                                    <a href="/penalty/update_status/{{ penalty[0] }}/PAID" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check me-1"></i>Mark Paid
+                                    </a>
+                                {% else %}
+                                    <span class="text-success small"><i class="fas fa-check-circle me-1"></i>Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                <h4 class="text-success mt-3">No penalties recorded</h4>
+                <p class="text-muted">All vehicles are operating within weight limits. Penalties will appear here when overload is detected.</p>
+                <a href="/drivers" class="btn btn-primary mt-3">
+                    <i class="fas fa-truck me-2"></i>Monitor Fleet
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

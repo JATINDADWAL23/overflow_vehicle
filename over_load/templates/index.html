@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Overload Monitoring System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .search-container {
+            position: relative;
+        }
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1000;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        .suggestion-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+        }
+        .suggestion-item:hover {
+            background-color: #f8f9fa;
+        }
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        .suggestion-icon {
+            width: 20px;
+            margin-right: 10px;
+        }
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1040;
+            display: none;
+        }
+        .menu-sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            z-index: 1050;
+            transition: left 0.3s ease;
+            overflow-y: auto;
+        }
+        .menu-sidebar.show {
+            left: 0;
+        }
+        .menu-header {
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .menu-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            text-decoration: none;
+            display: block;
+            transition: background-color 0.2s;
+        }
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .menu-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh; font-family: 'Segoe UI', Arial, sans-serif;">
+
+<!-- Menu Overlay -->
+<div class="menu-overlay" id="menuOverlay"></div>
+
+<!-- Menu Sidebar -->
+<div class="menu-sidebar" id="menuSidebar">
+    <div class="menu-header">
+        <i class="fas fa-times menu-close" id="menuClose"></i>
+        <h4 class="text-white mb-0">
+            <i class="fas fa-truck me-2"></i>Navigation Menu
+        </h4>
+    </div>
+    <a href="/" class="menu-item">
+        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+    </a>
+    <a href="/add_vehicle" class="menu-item">
+        <i class="fas fa-plus-circle me-2"></i>Add Vehicle
+    </a>
+    <a href="/drivers" class="menu-item">
+        <i class="fas fa-list-alt me-2"></i>Fleet Management
+    </a>
+    <a href="/penalties" class="menu-item">
+        <i class="fas fa-money-bill-wave me-2"></i>Penalty Management
+    </a>
+    <a href="/settings" class="menu-item">
+        <i class="fas fa-cog me-2"></i>System Settings
+    </a>
+    <a href="/reports" class="menu-item">
+        <i class="fas fa-chart-bar me-2"></i>Reports & Analytics
+    </a>
+    <a href="/send_test_email" class="menu-item">
+        <i class="fas fa-paper-plane me-2"></i>Test Email
+    </a>
+</div>
+
+<div class="container-fluid p-4">
+    <!-- Header with Menu and Search -->
+    <div class="card shadow-lg mb-4" style="background: rgba(255,255,255,0.95); border: none; border-radius: 20px;">
+        <div class="card-body py-4">
+            <div class="row align-items-center">
+                <div class="col-md-2 text-start">
+                    <button class="btn btn-primary btn-lg" id="menuToggle" style="border-radius: 15px;">
+                        <i class="fas fa-bars me-2"></i>Menu
+                    </button>
+                </div>
+                <div class="col-md-6 text-center">
+                    <h1 class="display-5 fw-bold text-info mb-0">
+                        <i class="fas fa-truck me-3"></i>Vehicle Overload Monitoring
+                    </h1>
+                </div>
+                <div class="col-md-4">
+                    <div class="search-container">
+                        <div class="input-group">
+                            <input type="text" class="form-control form-control-lg" 
+                                   id="searchInput" placeholder="Search features..." 
+                                   style="border-radius: 25px 0 0 25px; border: 2px solid #007bff;">
+                            <button class="btn btn-primary btn-lg" type="button" 
+                                    style="border-radius: 0 25px 25px 0; border: 2px solid #007bff;">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div class="search-suggestions" id="searchSuggestions"></div>
+                    </div>
+                </div>
+            </div>
+            <p class="lead text-muted text-center mt-2 mb-0">Professional Transportation Management System</p>
+        </div>
+    </div>
+
+    <!-- Main Navigation Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Dashboard Card -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-tachometer-alt text-primary mb-3" style="font-size: 4rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">Dashboard</h3>
+                    <p class="text-muted mb-4 flex-grow-1">Monitor vehicle weights, view overload alerts, and track system performance in real-time.</p>
+                    <a href="/" class="btn btn-primary btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-chart-line me-2"></i>View Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Vehicle Card -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-plus-circle text-success mb-3" style="font-size: 4rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">Add Vehicle</h3>
+                    <p class="text-muted mb-4 flex-grow-1">Register new vehicles and drivers to the monitoring system with complete documentation.</p>
+                    <a href="/add_vehicle" class="btn btn-success btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-truck me-2"></i>Add Vehicle
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fleet Management Card -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-list-alt text-info mb-3" style="font-size: 4rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">Fleet Management</h3>
+                    <p class="text-muted mb-4 flex-grow-1">View all vehicles, edit driver information, simulate overload testing, and manage fleet operations.</p>
+                    <a href="/drivers" class="btn btn-info btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-users me-2"></i>Manage Fleet
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Penalty Management Card -->
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-money-bill-wave text-warning mb-3" style="font-size: 4rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">Penalty Management</h3>
+                    <p class="text-muted mb-4 flex-grow-1">View and manage vehicle overload penalties. Track fines, monitor payment status, and generate penalty reports.</p>
+                    <a href="/penalties" class="btn btn-warning btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-money-bill-wave me-2"></i>Manage Penalties
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Features Row -->
+    <div class="row g-4 mb-4">
+        <!-- Settings Card -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-cog text-secondary mb-3" style="font-size: 3rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">System Settings</h3>
+                    <p class="text-muted mb-4 flex-grow-1">Configure system parameters, penalty rates, weight limits, and email notifications.</p>
+                    <a href="/settings" class="btn btn-secondary btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-cog me-2"></i>Configure Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Card -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-lg border-0 h-100" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4 d-flex flex-column">
+                    <i class="fas fa-chart-bar text-dark mb-3" style="font-size: 3rem;"></i>
+                    <h3 class="fw-bold text-dark mb-3">Reports & Analytics</h3>
+                    <p class="text-muted mb-4 flex-grow-1">Generate detailed reports, analytics, and export data for fleet performance and penalty tracking.</p>
+                    <a href="/reports" class="btn btn-dark btn-lg shadow mt-auto" style="border-radius: 25px; padding: 15px 30px;">
+                        <i class="fas fa-chart-bar me-2"></i>View Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Status Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-check-circle mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">System Active</h4>
+                    <p class="mb-0">Real-time monitoring enabled</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-envelope mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">Email Alerts</h4>
+                    <p class="mb-0">SMTP notifications active</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-lg border-0" style="border-radius: 15px; background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);">
+                <div class="card-body text-center text-white p-4">
+                    <i class="fas fa-calculator mb-3" style="font-size: 2.5rem;"></i>
+                    <h4 class="fw-bold">Penalty System</h4>
+                    <p class="mb-0">₹20 per 100kg excess</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg" style="border-radius: 20px; background: rgba(255,255,255,0.95);">
+                <div class="card-body text-center p-4">
+                    <h3 class="fw-bold text-dark mb-4">
+                        <i class="fas fa-bolt me-2 text-warning"></i>Quick Actions
+                    </h3>
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <a href="/send_test_email" class="btn btn-outline-primary btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-paper-plane me-2"></i>Test Email
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="/drivers" class="btn btn-outline-success btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-eye me-2"></i>View Fleet
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="/penalties" class="btn btn-outline-warning btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-money-bill me-2"></i>View Penalties
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="/add_vehicle" class="btn btn-outline-info btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-plus me-2"></i>Add Vehicle
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="/settings" class="btn btn-outline-secondary btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-cog me-2"></i>Settings
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="/reports" class="btn btn-outline-dark btn-lg w-100" style="border-radius: 15px;">
+                                <i class="fas fa-chart-bar me-2"></i>Reports
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Search functionality with auto-suggestions including new features
+const searchFeatures = [
+    { name: 'Dashboard', url: '/', icon: 'fas fa-tachometer-alt', description: 'System overview and monitoring' },
+    { name: 'Add Vehicle', url: '/add_vehicle', icon: 'fas fa-plus-circle', description: 'Register new vehicles and drivers' },
+    { name: 'Fleet Management', url: '/drivers', icon: 'fas fa-list-alt', description: 'Manage vehicles and drivers' },
+    { name: 'Fleet', url: '/drivers', icon: 'fas fa-list-alt', description: 'Manage vehicles and drivers' },
+    { name: 'Penalty Management', url: '/penalties', icon: 'fas fa-money-bill-wave', description: 'View and manage penalties' },
+    { name: 'Penalties', url: '/penalties', icon: 'fas fa-money-bill-wave', description: 'View and manage penalties' },
+    { name: 'Settings', url: '/settings', icon: 'fas fa-cog', description: 'Configure system settings' },
+    { name: 'System Settings', url: '/settings', icon: 'fas fa-cog', description: 'Configure penalty rates and limits' },
+    { name: 'Reports', url: '/reports', icon: 'fas fa-chart-bar', description: 'View analytics and reports' },
+    { name: 'Analytics', url: '/reports', icon: 'fas fa-chart-line', description: 'Fleet performance analytics' },
+    { name: 'Test Email', url: '/send_test_email', icon: 'fas fa-paper-plane', description: 'Send test email notification' },
+    { name: 'Email Test', url: '/send_test_email', icon: 'fas fa-paper-plane', description: 'Send test email notification' },
+    { name: 'Configuration', url: '/settings', icon: 'fas fa-sliders-h', description: 'System configuration' },
+    { name: 'Export Data', url: '/reports', icon: 'fas fa-download', description: 'Export fleet data and reports' }
+];
+
+const searchInput = document.getElementById('searchInput');
+const searchSuggestions = document.getElementById('searchSuggestions');
+
+searchInput.addEventListener('input', function(e) {
+    const query = e.target.value.toLowerCase().trim();
+    
+    if (query.length === 0) {
+        searchSuggestions.style.display = 'none';
+        return;
+    }
+    
+    const filteredFeatures = searchFeatures.filter(feature => 
+        feature.name.toLowerCase().includes(query) || 
+        feature.description.toLowerCase().includes(query)
+    );
+    
+    if (filteredFeatures.length > 0) {
+        searchSuggestions.innerHTML = filteredFeatures.map(feature => `
+            <div class="suggestion-item" onclick="navigateTo('${feature.url}')">
+                <i class="${feature.icon} suggestion-icon text-primary"></i>
+                <strong>${feature.name}</strong>
+                <br><small class="text-muted">${feature.description}</small>
+            </div>
+        `).join('');
+        searchSuggestions.style.display = 'block';
+    } else {
+        searchSuggestions.innerHTML = `
+            <div class="suggestion-item">
+                <i class="fas fa-search suggestion-icon text-muted"></i>
+                <span class="text-muted">No results found for "${query}"</span>
+            </div>
+        `;
+        searchSuggestions.style.display = 'block';
+    }
+});
+
+// Hide suggestions when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.search-container')) {
+        searchSuggestions.style.display = 'none';
+    }
+});
+
+// Navigate to selected feature
+function navigateTo(url) {
+    window.location.href = url;
+}
+
+// Search on Enter key
+searchInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        const query = e.target.value.toLowerCase().trim();
+        const matchedFeature = searchFeatures.find(feature => 
+            feature.name.toLowerCase().includes(query)
+        );
+        
+        if (matchedFeature) {
+            navigateTo(matchedFeature.url);
+        }
+    }
+});
+
+// Menu functionality
+const menuToggle = document.getElementById('menuToggle');
+const menuSidebar = document.getElementById('menuSidebar');
+const menuOverlay = document.getElementById('menuOverlay');
+const menuClose = document.getElementById('menuClose');
+
+function openMenu() {
+    menuSidebar.classList.add('show');
+    menuOverlay.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMenu() {
+    menuSidebar.classList.remove('show');
+    menuOverlay.style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+menuToggle.addEventListener('click', openMenu);
+menuClose.addEventListener('click', closeMenu);
+menuOverlay.addEventListener('click', closeMenu);
+
+// Close menu on escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeMenu();
+    }
+});
+
+// Search input focus effect
+searchInput.addEventListener('focus', function() {
+    this.parentElement.style.transform = 'scale(1.02)';
+    this.parentElement.style.transition = 'transform 0.2s ease';
+});
+
+searchInput.addEventListener('blur', function() {
+    this.parentElement.style.transform = 'scale(1)';
+});
+</script>
+</body>
+</html>
